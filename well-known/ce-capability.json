@@ -1,0 +1,36 @@
+{
+  "schema": "ce.capability.manifest@1",
+  "protocol": "TRANA-CAP-CONTENT-1.0",
+  "scope_standard": "CE-SCOPE-20",
+  "scope": "PublicOpenSource",
+  "cell_id": "cell:ce.cinema_3d@1.0.0",
+  "name": "ce-cinema-3d-blood",
+  "version": "1.0.0",
+  "license": "MIT",
+  "engine": "pure-blood-0.0.26",
+  "ce_uri": "ce://cinema-3d",
+  "loopback_forbidden": true,
+  "network_required": false,
+  "secrets_required": false,
+  "operations": ["cinema.preview", "cinema.plan", "cinema.benchmark", "cinema.render"],
+  "entrypoints": {
+    "cinema.preview": "web/index.html",
+    "cinema.plan": "ce_cinema_3d.main",
+    "cinema.benchmark": "bin/ce_cinema_render.py --benchmark",
+    "cinema.render": "bin/ce_cinema_render.py"
+  },
+  "input": {
+    "duration_s": 60,
+    "bpm": [128, 129, 130, 131, 132],
+    "aspect": ["16x9", "9x16"],
+    "environments": ["vault_heist", "capability_gears", "space_elevator", "compute_cluster",
+                     "rocket_cutaway", "planetary_mesh", "cyber_city"]
+  },
+  "output": ["video/mp4", "image/png", "application/json"],
+  "rights": {
+    "cinema.preview": ["read:viewer"],
+    "cinema.plan": ["read:arguments", "write:stdout"],
+    "cinema.benchmark": ["read:episode", "execute:local", "write:build"],
+    "cinema.render": ["read:episode", "execute:local", "write:build", "write:output"]
+  }
+}

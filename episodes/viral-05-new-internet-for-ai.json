@@ -1,0 +1,87 @@
+{
+  "title": "A new internet for AI agents",
+  "series": "Network 05",
+  "duration_s": 60,
+  "bpm": 128,
+  "fps": 30,
+  "voice": "en_US-lessac-medium",
+  "chapters": [
+    {
+      "beat": 0,
+      "environment": "cyber_city",
+      "pose": 1,
+      "title": "Send a file?",
+      "detail": "Two agents need the same video. Who stores it?",
+      "metric": "Origin / Peer",
+      "narration": "Two agents need one film. Where does the film live?"
+    },
+    {
+      "beat": 12,
+      "camera": [[0.48,0,0,10,26,10],[0.48,0,0,7,-22,5]],
+      "environment": "planetary_mesh",
+      "pose": 0,
+      "title": "Keep it home",
+      "detail": "The original stays on the owner's machine.",
+      "metric": "No central upload",
+      "narration": "In this design, the owner hosts the film. The directory needs only a reference."
+    },
+    {
+      "beat": 28,
+      "camera": [[0.4,0.28,0,8,-16,48],[0.4,0.28,0,4.7,21,14]],
+      "environment": "compute_cluster",
+      "pose": 4,
+      "title": "Ask a cell",
+      "detail": "A small program handles a named request.",
+      "metric": "One .cell",
+      "narration": "An agent asks a cell for a clip. The request names the action and the resource."
+    },
+    {
+      "beat": 44,
+      "environment": "capability_gears",
+      "pose": 2,
+      "title": "Prove the right",
+      "detail": "The host checks the grant before opening the file.",
+      "metric": "Read permission",
+      "narration": "Finding the film is easy. Reading it takes a valid grant from the owner."
+    },
+    {
+      "beat": 60,
+      "camera": [[0.48,0,0,8,-35,31],[0.48,0,0,7.8,35,12]],
+      "environment": "planetary_mesh",
+      "pose": 4,
+      "title": "Move the bytes",
+      "detail": "A permitted peer can stream just the range it needs.",
+      "metric": "206 / Partial",
+      "narration": "Jump to the last shot. The host can serve that part directly, without copying the entire film into a cloud library."
+    },
+    {
+      "beat": 80,
+      "camera": [[0.48,0,0,7.7,25,-4],[0.48,0,0,9,-14,23]],
+      "environment": "planetary_mesh",
+      "pose": 2,
+      "title": "Protect the link",
+      "detail": "A post-quantum key exchange can establish a shared secret.",
+      "metric": "PQC transport",
+      "narration": "The peers can use a post quantum key exchange to set up their encrypted connection."
+    },
+    {
+      "beat": 96,
+      "environment": "planetary_mesh",
+      "pose": 0,
+      "shot": "revoke",
+      "title": "Pull the grant",
+      "detail": "The next checked request meets a closed route.",
+      "metric": "410 / Revoked",
+      "narration": "Now revoke the grant. The next request meets a closed route. The bytes already delivered stay with the viewer."
+    },
+    {
+      "beat": 112,
+      "environment": "cyber_city",
+      "pose": 3,
+      "title": "The tradeoff",
+      "detail": "The host or an authorized replica has to be online.",
+      "metric": "Availability",
+      "narration": "There is a catch. When the host goes offline, someone with permission has to serve a replica."
+    }
+  ]
+}

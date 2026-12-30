@@ -1,0 +1,86 @@
+{
+  "title": "The pull above the space elevator",
+  "series": "Orbit 02",
+  "duration_s": 60,
+  "bpm": 128,
+  "fps": 30,
+  "voice": "en_US-lessac-medium",
+  "chapters": [
+    {
+      "beat": 0,
+      "environment": "space_elevator",
+      "pose": 2,
+      "title": "Hang from what?",
+      "detail": "A cable climbs far above Earth. What holds it up?",
+      "metric": "36,000 km up",
+      "narration": "What keeps a space elevator from falling straight back down?"
+    },
+    {
+      "beat": 12,
+      "environment": "planetary_mesh",
+      "pose": 0,
+      "title": "Spin with Earth",
+      "detail": "An equatorial station circles once per sidereal day.",
+      "metric": "23 h 56 min",
+      "narration": "Start above the equator. Match Earth's spin and the ground station stays beneath you."
+    },
+    {
+      "beat": 28,
+      "camera": [[0.44,0.15,0,8.4,-21,9],[0.45,0.98,0,5.8,20,10]],
+      "environment": "space_elevator",
+      "pose": 0,
+      "title": "The balance",
+      "detail": "Gravity supplies the acceleration needed to orbit.",
+      "metric": "35,786 km altitude",
+      "narration": "About thirty six thousand kilometres up, gravity gives a satellite exactly the turn it needs."
+    },
+    {
+      "beat": 44,
+      "camera": [[0.45,0.66,0,7,17,5],[0.45,1.88,0,4.7,-26,16]],
+      "environment": "space_elevator",
+      "pose": 2,
+      "title": "Go higher",
+      "detail": "Beyond that point, the tether pulls the tip inward.",
+      "metric": "Counterweight",
+      "narration": "Extend the cable farther. The outer end needs an inward pull to keep pace with Earth."
+    },
+    {
+      "beat": 60,
+      "environment": "capability_gears",
+      "pose": 4,
+      "title": "Trade speed",
+      "detail": "A smaller driver turns a larger gear more slowly.",
+      "metric": "24 to 36 teeth",
+      "narration": "Inside the climber, twenty four teeth drive thirty six. Ideally the slower shaft gets fifty percent more torque."
+    },
+    {
+      "beat": 80,
+      "camera": [[0.45,0.16,0.18,4,14,15],[0.45,0.83,0.18,2.4,-10,2],[0.45,1.5,0.18,3.7,-23,8]],
+      "environment": "space_elevator",
+      "pose": 4,
+      "title": "Grip and climb",
+      "detail": "Driven rollers must hold without crushing the cable.",
+      "metric": "Traction limit",
+      "narration": "Rollers squeeze the ribbon. Too little pressure and they slip. Too much and the ribbon suffers."
+    },
+    {
+      "beat": 96,
+      "camera": [[0.45,0.1,0,4.8,24,-22],[0,0,0,10.4,-14,8]],
+      "environment": "space_elevator",
+      "pose": 0,
+      "title": "The hard part",
+      "detail": "The tether has to carry its own enormous weight.",
+      "metric": "Specific strength",
+      "narration": "A longer cable carries more of itself. Strength per kilogram becomes the hard part."
+    },
+    {
+      "beat": 112,
+      "environment": "space_elevator",
+      "pose": 5,
+      "title": "Past balance",
+      "detail": "The cable needs tension on both sides of orbit.",
+      "metric": "Concept study",
+      "narration": "The trick is going past balance. The mass beyond orbit keeps the lower span under tension."
+    }
+  ]
+}

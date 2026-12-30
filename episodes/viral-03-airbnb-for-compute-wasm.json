@@ -1,0 +1,88 @@
+{
+  "title": "Airbnb for compute with WebAssembly",
+  "series": "Compute 03",
+  "duration_s": 60,
+  "bpm": 128,
+  "fps": 30,
+  "voice": "en_US-lessac-medium",
+  "chapters": [
+    {
+      "beat": 0,
+      "camera": [[0.4,0.15,0,7.8,23,2],[0.4,0,0,10,-18,31]],
+      "environment": "compute_cluster",
+      "pose": 2,
+      "shot": "split",
+      "title": "Empty seats",
+      "detail": "One queue is full. Nearby processors sit idle.",
+      "metric": "The compute gap",
+      "narration": "Why wait in one queue while other machines sit idle?"
+    },
+    {
+      "beat": 12,
+      "environment": "cyber_city",
+      "pose": 1,
+      "title": "Spare capacity",
+      "detail": "An owner offers a time slot with a memory limit.",
+      "metric": "Host sets limits",
+      "narration": "Imagine renting a spare processor for a minute, the way you might rent a spare room."
+    },
+    {
+      "beat": 28,
+      "camera": [[0.4,0.28,0,8.8,-28,28],[0.4,0.28,0,4.7,21,17]],
+      "environment": "compute_cluster",
+      "pose": 4,
+      "title": "Pack the job",
+      "detail": "Ship a small WebAssembly module and its input.",
+      "metric": "Wasm module",
+      "narration": "Put a job in a portable module. Give it only the data that step actually needs."
+    },
+    {
+      "beat": 44,
+      "environment": "capability_gears",
+      "pose": 0,
+      "title": "List the rights",
+      "detail": "The host decides which functions the module can call.",
+      "metric": "Explicit imports",
+      "narration": "A module asks for functions. The host chooses which ones to supply and which to deny."
+    },
+    {
+      "beat": 60,
+      "camera": [[0.4,0,0,8,-9,6],[0.4,0,0,9.2,35,57]],
+      "environment": "compute_cluster",
+      "pose": 2,
+      "shot": "split",
+      "title": "Split the frame",
+      "detail": "Send independent image tiles to available workers.",
+      "metric": "8 tile jobs",
+      "narration": "Take a single frame and split it into eight tiles. Now eight workers can help, if the transfer is worth it."
+    },
+    {
+      "beat": 80,
+      "camera": [[0.4,0,0,9.7,-47,35],[0.4,0,0,6.5,32,14]],
+      "environment": "compute_cluster",
+      "pose": 4,
+      "title": "Watch the bill",
+      "detail": "Moving the input can cost more time than the work.",
+      "metric": "Bytes vs cycles",
+      "narration": "A fast chip across a slow link can lose to a nearby laptop. Count the bytes as well as the cycles."
+    },
+    {
+      "beat": 96,
+      "environment": "planetary_mesh",
+      "pose": 0,
+      "title": "Check returns",
+      "detail": "Compare a repeated tile before assembling the frame.",
+      "metric": "Repeat a sample",
+      "narration": "Give two workers the same sample. If their pixels disagree, investigate before you assemble the frame."
+    },
+    {
+      "beat": 112,
+      "environment": "compute_cluster",
+      "pose": 3,
+      "title": "A useful slot",
+      "detail": "The best host finishes a checked job on time.",
+      "metric": "Measure end to end",
+      "narration": "Time the whole trip. A spare machine earns its place when the checked result comes back sooner."
+    }
+  ]
+}

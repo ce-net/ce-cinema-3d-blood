@@ -1,0 +1,146 @@
+namespace ce_cinema_3d
+
+// Half-open ink rectangles. An empty, inverted, or off-canvas rectangle
+// fails closed. Check ordering before subtracting unsigned coordinates.
+@derive(Copy, Eq)
+pub struct Rect {
+    pub left: u64,
+    pub top: u64,
+    pub right: u64,
+    pub bottom: u64,
+}
+
+@derive(Copy, Eq)
+pub struct BoxAudit {
+    pub min_margin_px: u64,
+    pub overflows: u64,
+}
+
+// Rectangular clearance uses the larger of horizontal and vertical gaps.
+// Thus two stacked captions can share an x range and still be safe.
+priv fn separation(a: Rect, b: Rect) -> u64 {
+    let x: u64 = 0
+    let y: u64 = 0
+    if b.left > a.right {
+        x = b.left - a.right
+    } else if a.left > b.right {
+        x = a.left - b.right
+    }
+    if b.top > a.bottom {
+        y = b.top - a.bottom
+    } else if a.top > b.bottom {
+        y = a.top - b.bottom
+    }
+    std.num.max(x, y)
+}
+
+pub fn box_fit_audit(width: u64, height: u64, boxes: Vec<Rect>) -> BoxAudit {
+    let margin = std.num.min(width, height)
+    let errors: u64 = 0
+    for i in 0..boxes.len() {
+        let rect = boxes[i]
+        if rect.left >= rect.right || rect.top >= rect.bottom ||
+            rect.right > width || rect.bottom > height {
+            margin = 0
+            errors += 1
+        } else {
+            let near = std.num.min(rect.left, rect.top)
+            let far = std.num.min(width - rect.right, height - rect.bottom)
+            let gap = std.num.min(near, far)
+            for j in 0..i {
+                gap = std.num.min(gap, separation(rect, boxes[j]))
+            }
+            margin = std.num.min(margin, gap)
+            if gap < 16 {
+                errors += 1
+            }
+        }
+    }
+    if boxes.is_empty() {
+        return BoxAudit { min_margin_px: 0, overflows: 1 }
+    }
+    BoxAudit { min_margin_px: margin, overflows: errors }
+}
+
+/// Restrict projects to lowercase CE slugs and nonempty ASCII segments.
+/// The grammar excludes ports, IP literals, credentials, query strings,
+/// percent escapes, dot segments, and embedded transport schemes.
+pub fn pure_ce_uri(uri: str) -> bool {
+    if uri.len() <= 5 || uri.len() > 1024 || !uri.starts_with("ce://") {
+        return false
+    }
+    let seg_idx: u64 = 0
+    let seg_start: u64 = 5
+    let i: u64 = 5
+    while i <= uri.len() {
+        if i == uri.len() || uri.byte(i) == '/' {
+            let seg_len = i - seg_start
+            if seg_len == 0 || seg_len > 128 {
+                return false
+            }
+            if seg_idx == 0 {
+                if uri.byte(i - 1) == '-' {
+                    return false
+                }
+                if seg_len == 9 && uri[seg_start..i] == "localhost" {
+                    return false
+                }
+            }
+            for k in 0..seg_len {
+                let b = uri.byte(seg_start + k)
+                let lower = b >= 'a' && b <= 'z'
+                let digit = b >= '0' && b <= '9'
+                if seg_idx == 0 {
+                    if (k == 0 && !lower) || !(lower || digit || b == '-') {
+                        return false
+                    }
+                } else {
+                    let upper = b >= 'A' && b <= 'Z'
+                    let extension = b == '.' && k > 0 && k + 1 < seg_len &&
+                        uri.byte(seg_start + k + 1) >= 'a' && uri.byte(seg_start + k + 1) <= 'z'
+                    if !(lower || upper || digit || b == '-' || b == '_' || extension) {
+                        return false
+                    }
+                }
+            }
+            seg_idx += 1
+            seg_start = i + 1
+        }
+        i += 1
+    }
+    seg_idx > 0
+}
+
+test "minimum safe area includes the exact sixteen pixel boundary" {
+    let a = box_fit_audit(33, 33, [Rect { left: 16, top: 16, right: 17, bottom: 17 }])
+    assert(a.overflows == 0 && a.min_margin_px == 16)
+}
+
+test "audit counts all failing rectangles" {
+    let a = box_fit_audit(720, 1280, [
+        Rect { left: 15, top: 40, right: 200, bottom: 160 },
+        Rect { left: 70, top: 200, right: 705, bottom: 240 },
+    ])
+    assert(a.overflows == 2 && a.min_margin_px == 15)
+}
+
+test "invalid coordinates never underflow the canvas" {
+    let a = box_fit_audit(720, 1280, [Rect { left: 0, top: 0, right: std.u64.MAX, bottom: 1 }])
+    assert(a.overflows == 1 && a.min_margin_px == 0)
+}
+
+test "safe outer margins do not hide a caption collision" {
+    let title = Rect { left: 36, top: 36, right: 416, bottom: 76 }
+    let detail = Rect { left: 36, top: 91, right: 416, bottom: 131 }
+    let a = box_fit_audit(1280, 720, [title, detail])
+    assert(a.overflows == 1 && a.min_margin_px == 15)
+    let b = box_fit_audit(1280, 720, [title, title])
+    assert(b.overflows == 1 && b.min_margin_px == 0)
+}
+
+test "URI rejects empty or noncanonical authority" {
+    assert(!pure_ce_uri("ce://"))
+    assert(!pure_ce_uri("ce:///film"))
+    assert(!pure_ce_uri("ce://localHost"))
+    assert(!pure_ce_uri("ce://localhost"))
+}

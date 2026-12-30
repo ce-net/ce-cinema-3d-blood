@@ -1,0 +1,158 @@
+namespace ce_cinema_3d
+
+priv const DRIVER_MDEG_S: i64 = 24_000
+
+@derive(Copy, Eq)
+pub struct Framing {
+    pub width: u64,
+    pub height: u64,
+    pub title_safe: Rect,
+}
+
+pub fn framing(portrait: bool) -> Framing {
+    if portrait {
+        Framing {
+            width: 720,
+            height: 1280,
+            title_safe: Rect { left: 36, top: 96, right: 684, bottom: 1120 },
+        }
+    } else {
+        Framing {
+            width: 1280,
+            height: 720,
+            title_safe: Rect { left: 64, top: 36, right: 1216, bottom: 684 },
+        }
+    }
+}
+
+pub struct Timeline {
+    priv bpm: u64,
+    priv fps: u64,
+    priv cuts: Vec<u64>,
+    pub viewbox: Framing,
+    priv gears: Mesh,
+}
+
+pub fn frame_count(track: Timeline) -> u64 {
+    track.fps * 60
+}
+
+/// One minute contains exactly BPM beats. Cuts are absolute beat numbers,
+/// starting at zero. The end of the last chapter is implicit.
+pub fn timeline(bpm: u64, fps: u64, portrait: bool, move cuts: Vec<u64>) -> Timeline fails { MotionError } {
+    if bpm < 128 || bpm > 132 || fps < 24 || fps > 120 {
+        fail .BadTiming
+    }
+    if cuts.is_empty() || cuts.len() > bpm || cuts[0] != 0 {
+        fail .BadCut
+    }
+    for i in 1..cuts.len() {
+        if cuts[i] <= cuts[i - 1] || cuts[i] >= bpm {
+            fail .BadCut
+        }
+    }
+    let viewbox = framing(portrait)
+    let audit = box_fit_audit(viewbox.width, viewbox.height, [viewbox.title_safe])
+    if audit.overflows != 0 || audit.min_margin_px < 16 {
+        fail .BadBox
+    }
+    Timeline {
+        bpm,
+        fps,
+        cuts,
+        viewbox,
+        gears: mesh(2000, 24, 36, DRIVER_MDEG_S, 1000)?,
+    }
+}
+
+/// Sample each beat independently. Repeatedly adding a rounded beat
+/// duration would accumulate error, particularly at 30 fps and 128 BPM.
+pub fn beat_frame(track: Timeline, beat: u64) -> u64 fails { MotionError } {
+    if beat > track.bpm {
+        fail .BadFrame
+    }
+    (beat * track.fps * 60 + track.bpm / 2) / track.bpm
+}
+
+@derive(Copy, Eq)
+pub struct Frame {
+    pub index: u64,
+    pub chapter: u64,
+    pub beat: u64,
+    pub millibeats: u64,
+    pub pulse_permille: u64,
+    pub glitch: u64,
+    pub cue: u64,
+    pub nozzle_mdeg: i64,
+    pub driver_mdeg: i64,
+    pub follower_mdeg: i64,
+}
+
+@budget(max_heap_allocs: 0, max_buffer_copies: 0)
+pub fn sample(track: Timeline, index: u64) -> Frame fails { MotionError } {
+    let frames = frame_count(track)
+    if index >= frames {
+        fail .BadFrame
+    }
+    // At most one future beat can have rounded down onto this frame.
+    let beat = index * track.bpm / frames
+    if beat_frame(track, beat + 1)? <= index {
+        beat += 1
+    }
+    let start = beat_frame(track, beat)?
+    let stop = beat_frame(track, beat + 1)?
+    let phase = (index - start) * 1000 / (stop - start)
+    let tick = beat * 1000 + phase
+    let chapter: u64 = 0
+    while chapter + 1 < track.cuts.len() && track.cuts[chapter + 1] <= beat {
+        chapter += 1
+    }
+    let cut = beat == track.cuts[chapter]
+    let driver = index.to_i64() * DRIVER_MDEG_S / track.fps.to_i64()
+    let omega = track.gears.speed
+    let follower = index.to_i64() * omega.numerator / (omega.denominator * track.fps.to_i64())
+    let decay: u64 = 1000 - phase
+    Frame {
+        index,
+        chapter,
+        beat,
+        millibeats: tick,
+        pulse_permille: decay * decay * decay / 1_000_000,
+        glitch: if (cut || beat % 4 == 0) && index - start < 2 { 1 } else { 0 },
+        cue: if cut && index == start { 1 } else { 0 },
+        nozzle_mdeg: gimbal_mdeg(wave(tick / 2) * 8, 8000)?,
+        driver_mdeg: driver,
+        follower_mdeg: follower,
+    }
+}
+
+test "one minute endpoint is exact at 132 beats" {
+    let track = timeline(132, 60, true, [0])?
+    let end = beat_frame(track, 132)?
+    assert(end == 3600)
+}
+
+test "timeline rejects a nonzero first cut" {
+    let result = try { timeline(128, 30, false, [1, 2])? }
+    assert(result.is_err())
+}
+
+test "timeline rejects two chapters at one beat" {
+    let result = try { timeline(128, 30, false, [0, 32, 32])? }
+    assert(result.is_err())
+}
+
+test "rounded beat frame uses half up tie breaking" {
+    let track = timeline(128, 30, false, [0, 8])?
+    let split = beat_frame(track, 8)?
+    assert(split == 113)
+    let prior = sample(track, split - 1)?
+    let first = sample(track, split)?
+    assert(prior.chapter == 0 && first.chapter == 1)
+}
+
+test "exclusive end cannot become a frame" {
+    let track = timeline(130, 24, true, [0])?
+    let result = try { sample(track, 1440)? }
+    assert(result.is_err())
+}

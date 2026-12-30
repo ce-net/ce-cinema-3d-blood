@@ -1,0 +1,6 @@
+Package {
+    name: "ce_cinema_3d"
+    version: "1.0.0"
+    entry: "ce_cinema_3d.main"
+    caps: [.Env, .Stdio]
+}

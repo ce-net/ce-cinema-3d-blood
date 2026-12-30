@@ -1,0 +1,171 @@
+namespace ce_cinema_3d
+
+test "production gear geometry agrees with the shaft centres" {
+    let m = mesh(2000, 24, 36, 24_000, 1000)?
+    assert(m.driver_radius_nm == 24_000_000)
+    assert(m.follower_radius_nm == 36_000_000)
+    assert(m.centre_distance_nm == m.driver_radius_nm + m.follower_radius_nm)
+}
+
+test "nonintegral angular speed preserves the exact tooth ratio" {
+    let m = mesh(1000, 19, 37, 5501, 21)?
+    assert(m.speed.numerator == -104_519 && m.speed.denominator == 37)
+    assert(m.torque.numerator == 777 && m.torque.denominator == 19)
+}
+
+test "ideal gear power is conserved when the driver reverses" {
+    let m = mesh(800, 27, 38, -1234, 321)?
+    let power = m.speed.numerator * m.torque.numerator
+    assert(power == 1234 * 321 * m.speed.denominator * m.torque.denominator)
+}
+
+test "maximum admitted tooth count and loads stay in range" {
+    let m = mesh(1_000_000, 4096, 4096, 1_000_000_000_000, 1_000_000_000_000)?
+    assert(m.centre_distance_nm == 4_096_000_000_000)
+    assert(m.speed.numerator == -4_096_000_000_000_000)
+    assert(m.torque.numerator == -m.speed.numerator)
+}
+
+test "invalid geometry cannot produce a ratio" {
+    let a = try { mesh(0, 24, 36, 23, 1)? }
+    let b = try { mesh(2000, 24, 0, 23, 1)? }
+    let c = try { mesh(2000, 24, 36, 23, -1)? }
+    assert(a.is_err() && b.is_err() && c.is_err())
+}
+
+test "synchronous point brackets a sign change in effective gravity" {
+    let radius = synchronous_radius_m()?
+    let below = tether_acceleration(radius - 1)?
+    let above = tether_acceleration(radius)?
+    assert(radius - 6_378_137 == 35_786_033)
+    assert(below < 0 && above > 0 && above < -below)
+}
+
+test "counterweight above synchronous orbit pulls outward" {
+    let outward = tether_acceleration(80_000_000)?
+    let inward = tether_acceleration(20_000_000)?
+    assert(outward > 0 && inward < 0)
+}
+
+test "gimbal obeys lock and passes a command within the stop" {
+    let locked = gimbal_mdeg(1000, 0)?
+    let free = gimbal_mdeg(-1250, 8000)?
+    let invalid = try { gimbal_mdeg(0, -1)? }
+    assert(locked == 0 && free == -1250 && invalid.is_err())
+}
+
+test "walking counter-swings shoulders and hips" {
+    let a = pose(1, 0)?
+    let b = pose(1, 1000)?
+    assert(a.left_arm.upper.degrees == -a.left_leg.upper.degrees)
+    assert(a.left_leg.upper.degrees == b.right_leg.upper.degrees)
+    assert(a.left_leg.lower.degrees == b.right_leg.lower.degrees)
+    assert(a.left_leg.lower.degrees > a.right_leg.lower.degrees)
+}
+
+test "pointing raises the hand and turns the head upward" {
+    let p = pose(2, 0)?
+    assert(p.right_arm.upper.degrees > 140 && p.head.degrees > 0)
+}
+
+test "explanation and console work give distinct animated gestures" {
+    let a = pose(0, 0)?
+    let b = pose(0, 1000)?
+    let c = pose(4, 0)?
+    let d = pose(4, 1000)?
+    assert(a.left_arm.upper.degrees != b.left_arm.upper.degrees)
+    assert(c.head.degrees < 0 && c.right_arm.lower.degrees != d.right_arm.lower.degrees)
+}
+
+test "salute brings the forearm up past the shoulder" {
+    let p = pose(5, 0)?
+    assert(p.right_arm.upper.degrees + p.right_arm.lower.degrees > 160)
+}
+
+test "every supported tempo has exactly one minute of monotone beat boundaries" {
+    let last: u64 = 133
+    for bpm in 128..last {
+        let track = timeline(bpm, 30, true, [0])?
+        let previous: u64 = 0
+        for beat in 1..=bpm {
+            let current = beat_frame(track, beat)?
+            assert(current > previous)
+            assert(current * bpm + bpm / 2 >= beat * 1800)
+            assert(current * bpm <= beat * 1800 + bpm / 2)
+            previous = current
+        }
+        assert(previous == 1800)
+    }
+}
+
+test "chapter cue is emitted once at a rounded down beat" {
+    let track = timeline(128, 30, true, [0, 1])?
+    let before = sample(track, 13)?
+    let first = sample(track, 14)?
+    let after = sample(track, 15)?
+    assert(before.cue == 0 && first.cue == 1 && after.cue == 0)
+    assert(first.chapter == 1 && first.beat == 1 && first.pulse_permille == 1000)
+    assert(after.pulse_permille < first.pulse_permille)
+}
+
+test "bar glitch lasts two frames without a narration cue" {
+    let track = timeline(128, 30, false, [0])?
+    let at = beat_frame(track, 4)?
+    let a = sample(track, at)?
+    let b = sample(track, at + 1)?
+    let c = sample(track, at + 2)?
+    assert(a.cue == 0 && a.glitch == 1 && b.glitch == 1 && c.glitch == 0)
+}
+
+test "gear phases use absolute time instead of accumulated rounded ticks" {
+    let track = timeline(131, 59, false, [0, 17])?
+    let a = sample(track, 59 * 57)?
+    assert(a.driver_mdeg == 1_368_000 && a.follower_mdeg == -912_000)
+    assert(a.nozzle_mdeg >= -8000 && a.nozzle_mdeg <= 8000)
+}
+
+test "timing preflight rejects tempo or frame rate outside the domain" {
+    let low = try { timeline(127, 30, false, [0])? }
+    let high = try { timeline(133, 30, false, [0])? }
+    let huge = try { timeline(128, std.u64.MAX, true, [0])? }
+    assert(low.is_err() && high.is_err() && huge.is_err())
+}
+
+test "chapter sequence is ordered and has no explicit endpoint" {
+    let missing = try { timeline(128, 30, true, [])? }
+    let reversed = try { timeline(128, 30, false, [0, 32, 16])? }
+    let end = try { timeline(128, 30, true, [0, 128])? }
+    assert(missing.is_err() && reversed.is_err() && end.is_err())
+}
+
+test "both aspect presets have clean title safe rectangles" {
+    let wide = framing(false)
+    let tall = framing(true)
+    let a = box_fit_audit(wide.width, wide.height, [wide.title_safe])
+    let b = box_fit_audit(tall.width, tall.height, [tall.title_safe])
+    assert(wide.width * 9 == wide.height * 16 && tall.width * 16 == tall.height * 9)
+    assert(a.overflows == 0 && b.overflows == 0)
+    assert(a.min_margin_px == 36 && b.min_margin_px == 36)
+}
+
+test "blank or inverted text cannot pass the audit" {
+    let empty = box_fit_audit(1280, 720, [])
+    let flipped = box_fit_audit(1280, 720, [Rect { left: 80, top: 100, right: 40, bottom: 120 }])
+    assert(empty.overflows == 1 && flipped.overflows == 1)
+}
+
+test "canonical studio and Ocean references are accepted" {
+    assert(pure_ce_uri("ce://cinema-3d"))
+    assert(pure_ce_uri("ce://ocean/f/engine-01"))
+    assert(pure_ce_uri("ce://cinema-3d/episodes/shot.json"))
+}
+
+test "transport escapes and malformed paths are refused" {
+    assert(!pure_ce_uri("ce://studio:42/film"))
+    assert(!pure_ce_uri("ce://studio/%2e%2e/film"))
+    assert(!pure_ce_uri("ce://studio/../film"))
+    assert(!pure_ce_uri("ce://studio//film"))
+    assert(!pure_ce_uri("ce://user@studio"))
+    assert(!pure_ce_uri("ce://studio/film?preview"))
+    assert(!pure_ce_uri("other://studio"))
+}

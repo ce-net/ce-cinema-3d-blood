@@ -1,0 +1,89 @@
+{
+  "title": "API keys vs capabilities",
+  "series": "Access 01",
+  "duration_s": 60,
+  "bpm": 128,
+  "fps": 30,
+  "voice": "en_US-lessac-medium",
+  "chapters": [
+    {
+      "beat": 0,
+      "camera": [[0.4,0,0.2,6,24,9],[0,0,0,9.3,-9,6]],
+      "environment": "vault_heist",
+      "pose": 4,
+      "shot": "breach",
+      "title": "One stolen key",
+      "detail": "How much of the vault does it open?",
+      "metric": "01 / The heist",
+      "narration": "A vault has twelve doors. One key opens every one."
+    },
+    {
+      "beat": 12,
+      "environment": "cyber_city",
+      "pose": 1,
+      "title": "A tiny job",
+      "detail": "An editor needs one clip for one minute.",
+      "metric": "Read one clip",
+      "narration": "Your editor needs a single shot. Why hand over the keys to the entire studio?"
+    },
+    {
+      "beat": 28,
+      "camera": [[0,0,0.1,9.4,-5,2],[0.5,0,0.5,5.5,16,14]],
+      "environment": "vault_heist",
+      "pose": 0,
+      "title": "Name the job",
+      "detail": "Grant read access to that clip. Set an expiry.",
+      "metric": "Clip 07 / 60 s",
+      "narration": "A capability can name the clip, the permitted action, and the moment access ends."
+    },
+    {
+      "beat": 44,
+      "environment": "capability_gears",
+      "pose": 2,
+      "title": "Five hops",
+      "detail": "Each gear passes on a narrower grant.",
+      "metric": "5 signed links",
+      "narration": "Follow the five gears. Each handoff can narrow what the next person gets to do."
+    },
+    {
+      "beat": 60,
+      "camera": [[-0.12,0.12,0,5.3,-22,13],[0.45,0.12,0,3.8,11,2],[0.65,0.12,0,5,21,-4]],
+      "environment": "capability_gears",
+      "pose": 0,
+      "title": "Check the chain",
+      "detail": "Verify each signature and each limit.",
+      "metric": "Ed25519",
+      "narration": "A signature tells you who signed. The verifier still checks every limit, all the way back to the issuer."
+    },
+    {
+      "beat": 80,
+      "camera": [[0.5,0,0.55,6.1,-13,6],[0.5,0,0.94,3.2,7,-4]],
+      "environment": "vault_heist",
+      "pose": 4,
+      "shot": "touch",
+      "title": "Stop at send",
+      "detail": "Reading a clip does not authorize sending it.",
+      "metric": "Touch ID",
+      "narration": "The editor can watch the clip. Sending it outside the studio needs a separate approval."
+    },
+    {
+      "beat": 96,
+      "environment": "planetary_mesh",
+      "pose": 2,
+      "shot": "revoke",
+      "title": "Cut one link",
+      "detail": "A revoked grant stops the next checked read.",
+      "metric": "410 / Revoked",
+      "narration": "Revoke a link and the next checked read stops. A downloaded copy stays downloaded."
+    },
+    {
+      "beat": 112,
+      "environment": "vault_heist",
+      "pose": 3,
+      "title": "Try door two",
+      "detail": "The key for clip seven cannot open clip eight.",
+      "metric": "Scope matters",
+      "narration": "Test the design on the next door. If that opens too, the grant was too broad."
+    }
+  ]
+}

@@ -1,0 +1,145 @@
+namespace ce_cinema_3d
+
+// Integer SI subunits, with ratios preserved until the presentation boundary.
+@derive(Copy, Eq)
+pub enum MotionError {
+    BadGear,
+    BadLoad,
+    BadRadius,
+    BadStop,
+    BadPose,
+    BadTiming,
+    BadCut,
+    BadFrame,
+    BadBox,
+    BadUri,
+}
+
+@derive(Copy, Eq)
+pub struct Ratio {
+    pub numerator: i64,
+    pub denominator: i64,
+}
+
+@derive(Copy, Eq)
+pub struct Mesh {
+    pub driver_radius_nm: i64,
+    pub follower_radius_nm: i64,
+    pub centre_distance_nm: i64,
+    pub speed: Ratio,
+    pub torque: Ratio,
+}
+
+/// External, unshifted, full-depth 20 degree involutes. At least 18 teeth
+/// avoids undercut on the pinion. Both shafts use the same module. Input
+/// torque is a magnitude in millinewton metres and speed is signed mdeg/s.
+/// The largest intermediate is 4096 * 10^12, well inside signed 64 bits.
+pub fn mesh(module_um: i64, z1: i64, z2: i64, omega: i64, torque_mnm: i64) -> Mesh fails { MotionError } {
+    if module_um < 1 || module_um > 1_000_000 ||
+        z1 < 18 || z1 > 4096 || z2 < 18 || z2 > 4096 {
+        fail .BadGear
+    }
+    if omega < -1_000_000_000_000 || omega > 1_000_000_000_000 ||
+        torque_mnm < 0 || torque_mnm > 1_000_000_000_000 {
+        fail .BadLoad
+    }
+    let a = module_um * z1 * 500
+    let b = module_um * z2 * 500
+    Mesh {
+        driver_radius_nm: a,
+        follower_radius_nm: b,
+        centre_distance_nm: a + b,
+        speed: Ratio { numerator: -omega * z1, denominator: z2 },
+        torque: Ratio { numerator: torque_mnm * z2, denominator: z1 },
+    }
+}
+
+/// Outward acceleration in nm/s^2 for an equatorial, co-rotating tether.
+/// Radius is measured from Earth's centre. GM is in m^3/s^2. The angular
+/// factor is round((2*pi / 86164.0905 s)^2 * 10^18). The signed result
+/// changes from inward below synchronous orbit to outward above it.
+pub fn tether_acceleration(radius_m: i64) -> i64 fails { MotionError } {
+    if radius_m < 6_378_137 || radius_m > 150_000_000 {
+        fail .BadRadius
+    }
+    let area = radius_m * radius_m
+    let gm: i64 = 398_600_441_800_000
+    let spin_squared: i64 = 5_317_495_369
+    let outward = (spin_squared * radius_m + 500_000_000) / 1_000_000_000
+    // Scale the quotient by 10^9 without ever forming GM * 10^9.
+    // Even the largest remainder times 100 fits in 2.25 * 10^18.
+    let gravity = gm / area
+    let rem = gm % area
+    let digits: u64 = 0
+    while digits < 4 {
+        rem *= 100
+        gravity = gravity * 100 + rem / area
+        rem %= area
+        digits += 1
+    }
+    gravity = gravity * 10 + (rem * 10 + area / 2) / area
+    outward - gravity
+}
+
+/// Nearest whole metre at which the two acceleration terms balance.
+pub fn synchronous_radius_m() -> i64 fails { MotionError } {
+    let lo: i64 = 6_378_137
+    let hi: i64 = 150_000_000
+    while hi - lo > 1 {
+        let mid = lo + (hi - lo) / 2
+        if tether_acceleration(mid)? < 0 {
+            lo = mid
+        } else {
+            hi = mid
+        }
+    }
+    let below = tether_acceleration(lo)?
+    let above = tether_acceleration(hi)?
+    if above < -below { hi } else { lo }
+}
+
+/// Saturate the requested thrust-vector angle against symmetric hard stops.
+pub fn gimbal_mdeg(command: i64, stop: i64) -> i64 fails { MotionError } {
+    if stop < 0 || stop > 90_000 {
+        fail .BadStop
+    }
+    std.num.clamp(command, -stop, stop)
+}
+
+test "odd tooth count retains the half micrometre" {
+    let m = mesh(1, 19, 20, 1, 1)?
+    assert(m.driver_radius_nm == 9500)
+    assert(m.centre_distance_nm == 19500)
+}
+
+test "zero speed preserves a static torque ratio" {
+    let m = mesh(2500, 20, 80, 0, 300)?
+    assert(m.speed.numerator == 0)
+    assert(m.torque.numerator == 1200 * m.torque.denominator)
+}
+
+test "full depth profile rejects pinion undercut" {
+    let result = try { mesh(1000, 17, 40, 100, 100)? }
+    assert(result.is_err())
+}
+
+test "extreme gear load rejected before multiplication" {
+    let result = try { mesh(1000, 4096, 40, -9_223_372_036_854_775_807, 1)? }
+    assert(result.is_err())
+}
+
+test "Earth equator has inward apparent acceleration" {
+    let surface = tether_acceleration(6_378_137)?
+    assert(surface == -9_764_369_765)
+}
+
+test "prevents overflow when radius is out of range" {
+    let result = try { tether_acceleration(9_223_372_036_854_775_807)? }
+    assert(result.is_err())
+}
+
+test "symmetric gimbal saturation" {
+    let left = gimbal_mdeg(-99_000, 8000)?
+    let right = gimbal_mdeg(99_000, 8000)?
+    assert(left == -8000 && right == 8000)
+}

@@ -1,0 +1,88 @@
+{
+  "title": "Inside a Mach 6 rocket",
+  "series": "Flight 04",
+  "duration_s": 60,
+  "bpm": 128,
+  "fps": 30,
+  "voice": "en_US-lessac-medium",
+  "chapters": [
+    {
+      "beat": 0,
+      "environment": "rocket_cutaway",
+      "pose": 3,
+      "title": "Mach six",
+      "detail": "How do you steer a rocket as the air thins?",
+      "metric": "6x local sound",
+      "narration": "At six times the speed of sound, what steers a rocket?"
+    },
+    {
+      "beat": 12,
+      "camera": [[0.46,0.17,0,6.5,-21,2],[0.46,-0.05,0.14,2.4,13,16]],
+      "environment": "rocket_cutaway",
+      "pose": 2,
+      "title": "Look inside",
+      "detail": "A pump feeds the chamber against high pressure.",
+      "metric": "Feed system",
+      "narration": "Start inside the shell. The pumps have to push propellant into a chamber already under pressure."
+    },
+    {
+      "beat": 28,
+      "environment": "capability_gears",
+      "pose": 0,
+      "title": "Follow the teeth",
+      "detail": "In this geared pump, the shafts turn opposite ways.",
+      "metric": "24 / 36 teeth",
+      "narration": "Watch the teeth in this pump model. Put a larger gear on the output and the shaft slows down."
+    },
+    {
+      "beat": 44,
+      "camera": [[0.46,-0.31,0,5.3,25,-9],[0.46,-0.87,0,2.9,-17,-15]],
+      "environment": "rocket_cutaway",
+      "pose": 4,
+      "title": "A narrow throat",
+      "detail": "The exhaust accelerates through the expanding bell.",
+      "metric": "Nozzle section",
+      "narration": "At the throat the flow can reach sound speed. Farther down the bell, expanding gas goes faster still."
+    },
+    {
+      "beat": 60,
+      "camera": [[0.46,-0.92,0,4.4,18,-22],[0.46,-0.94,0,5,-12,8]],
+      "environment": "rocket_cutaway",
+      "pose": 2,
+      "title": "Tilt the bell",
+      "detail": "A sideways thrust component turns the vehicle.",
+      "metric": "8 degree stop",
+      "narration": "Now watch the pivot. As the nozzle tilts, the line of thrust moves away from the centre of mass. That creates a turning moment."
+    },
+    {
+      "beat": 80,
+      "camera": [[0.46,0.72,0,5.6,-25,49],[0.46,0.7,0,5,19,32]],
+      "environment": "rocket_cutaway",
+      "pose": 0,
+      "title": "Fold out fins",
+      "detail": "Air flowing through the lattice pushes on the rocket.",
+      "metric": "Grid fins",
+      "narration": "The grid fins unfold into the airflow. As the air gets thinner, they have less to push against."
+    },
+    {
+      "beat": 96,
+      "camera": [[0.46,-0.84,0,5,24,-10],[0.46,-1.62,0,3.7,-15,-4]],
+      "environment": "rocket_cutaway",
+      "pose": 4,
+      "title": "Bright diamonds",
+      "detail": "Pressure mismatches set up a repeating shock pattern.",
+      "metric": "Exhaust plume",
+      "narration": "Look at the diamonds. The exhaust expands and compresses as it adjusts to the pressure outside."
+    },
+    {
+      "beat": 112,
+      "camera": [[0.46,-0.5,0,7,15,-18],[0,0,0,10.2,-11,11]],
+      "environment": "rocket_cutaway",
+      "pose": 5,
+      "title": "Where is the air?",
+      "detail": "Fins need airflow. The nozzle can steer in vacuum.",
+      "metric": "Flight model",
+      "narration": "Take the air away and the fins lose their grip. The engine can still turn the rocket."
+    }
+  ]
+}

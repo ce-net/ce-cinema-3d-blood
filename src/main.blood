@@ -1,0 +1,211 @@
+namespace ce_cinema_3d
+
+// One process per episode. Numeric stdout keeps locale, JSON parsing and
+// process startup outside the rasterizer. The largest row is under 512 B.
+priv fn angle(mut row: std.bytes.Bytes, degrees: i64) {
+    row.push_byte(' ')
+    row.push_i64(degrees)
+}
+
+priv fn write_rig(mut row: std.bytes.Bytes, rig: Rig) {
+    angle(mut row, rig.left_arm.upper.degrees)
+    angle(mut row, rig.right_arm.upper.degrees)
+    angle(mut row, rig.left_arm.lower.degrees)
+    angle(mut row, rig.right_arm.lower.degrees)
+    angle(mut row, rig.left_leg.upper.degrees)
+    angle(mut row, rig.right_leg.upper.degrees)
+    angle(mut row, rig.left_leg.lower.degrees)
+    angle(mut row, rig.right_leg.lower.degrees)
+}
+
+priv fn frame_row(mut row: std.bytes.Bytes, frame: Frame, target: Framing) fails { MotionError } {
+    row.clear()
+    row.push_u64(frame.index)
+    row.push_byte(' ')
+    row.push_u64(frame.chapter)
+    row.push_byte(' ')
+    row.push_u64(frame.beat)
+    row.push_byte(' ')
+    row.push_u64(frame.pulse_permille)
+    row.push_byte(' ')
+    row.push_u64(frame.glitch)
+    row.push_byte(' ')
+    row.push_u64(frame.cue)
+    angle(mut row, frame.nozzle_mdeg)
+    angle(mut row, frame.driver_mdeg)
+    angle(mut row, frame.follower_mdeg)
+    let count: u64 = 6
+    for id in 0..count {
+        write_rig(mut row, pose(id, frame.millibeats)?)
+    }
+    row.push_byte(' ')
+    row.push_u64(target.width)
+    row.push_byte(' ')
+    row.push_u64(target.height)
+    row.push_byte(' ')
+    row.push_u64(target.title_safe.left)
+    row.push_byte(' ')
+    row.push_u64(target.title_safe.top)
+    row.push_byte(' ')
+    row.push_u64(target.title_safe.right)
+    row.push_byte(' ')
+    row.push_u64(target.title_safe.bottom)
+    row.push_byte('\n')
+}
+
+// A malformed or out-of-range unsigned integer maps to the sentinel
+// outside every accepted domain, then fails timeline validation.
+priv fn parse_track(args: Vec<str>) -> Timeline fails { MotionError } {
+    if args.len() < 4 || args.len() > 135 {
+        fail .BadCut
+    }
+    let bpm = std.num.parse_u64(args[0]) ?? std.u64.MAX
+    let fps = std.num.parse_u64(args[1]) ?? std.u64.MAX
+    if args[2] != "0" && args[2] != "1" {
+        fail .BadTiming
+    }
+    let cuts: Vec<u64> = []
+    for i in 3..args.len() {
+        let cut = std.num.parse_u64(args[i]) ?? std.u64.MAX
+        cuts.push(cut)
+    }
+    timeline(bpm, fps, args[2] == "1", move cuts)?
+}
+
+priv fn self_check() fails { MotionError } {
+    if !pure_ce_uri("ce://cinema-3d") {
+        fail .BadUri
+    }
+    if synchronous_radius_m()? != 42_164_170 {
+        fail .BadRadius
+    }
+    let track = timeline(128, 30, false, [0, 32, 64, 96])?
+    let last = sample(track, beat_frame(track, 128)? - 1)?
+    if track.viewbox.width != 1280 || last.chapter != 3 || last.beat != 127 {
+        fail .BadFrame
+    }
+}
+
+// Batch the envelopes of all title movements once before rendering.
+// Each chapter has four independent ink plates in half-open coordinates.
+priv fn audit_ink(args: Vec<str>) -> u64 fails { MotionError } {
+    if args.len() < 18 || args.len() > 2 + 16 * 132 || (args.len() - 2) % 16 != 0 {
+        fail .BadBox
+    }
+    if args[1] != "0" && args[1] != "1" {
+        fail .BadBox
+    }
+    let target = framing(args[1] == "1")
+    let safe = target.title_safe
+    let margin = target.width
+    let i: u64 = 2
+    while i < args.len() {
+        let boxes: Vec<Rect> = []
+        let end = i + 16
+        while i < end {
+            let rect = Rect {
+                left: std.num.parse_u64(args[i]) ?? std.u64.MAX,
+                top: std.num.parse_u64(args[i + 1]) ?? std.u64.MAX,
+                right: std.num.parse_u64(args[i + 2]) ?? std.u64.MAX,
+                bottom: std.num.parse_u64(args[i + 3]) ?? std.u64.MAX,
+            }
+            if rect.left < safe.left || rect.top < safe.top ||
+                rect.right > safe.right || rect.bottom > safe.bottom - 20 {
+                fail .BadBox
+            }
+            boxes.push(rect)
+            i += 4
+        }
+        let audit = box_fit_audit(target.width, target.height, boxes)
+        if audit.overflows != 0 {
+            fail .BadBox
+        }
+        margin = std.num.min(margin, audit.min_margin_px)
+    }
+    margin
+}
+
+/// Arguments: BPM FPS PORTRAIT CUT_0 ... CUT_N or boxes PORTRAIT RECT ...
+/// No arguments runs a preflight. Invalid cuts fail before any output.
+pub fn main() fails { MotionError, std.sys.IoError } {
+    provide { std.sys.Host } {
+        let args = std.os.args()
+        if args.is_empty() {
+            self_check()?
+        } else if args[0] == "boxes" {
+            let margin = audit_ink(args)?
+            let report = std.bytes.Bytes.with_capacity(24)
+            report.push_u64(margin)
+            report.push_byte('\n')
+            std.sys.Stdio.write_out(report.view_of())?
+        } else {
+            let track = parse_track(args)?
+            let row = std.bytes.Bytes.with_capacity(512)
+            let frames = frame_count(track)
+            for index in 0..frames {
+                frame_row(mut row, sample(track, index)?, track.viewbox)?
+                std.sys.Stdio.write_out(row.view_of())?
+            }
+        }
+    }
+}
+
+test "title envelopes are measured against the actual framing and each other" {
+    let safe = audit_ink(["boxes", "0", "64", "36", "94", "64",
+        "64", "80", "200", "128", "64", "180", "300", "240", "64", "300", "240", "328"])?
+    assert(safe == 16)
+    let bad = try { audit_ink(["boxes", "0", "64", "36", "94", "64",
+        "64", "79", "200", "128", "64", "180", "300", "240", "64", "300", "240", "328"])? }
+    assert(bad.is_err())
+}
+
+test "no argument preflight checks gravity and schedule" {
+    self_check()?
+}
+
+test "truncated text batch fails without indexing past the input" {
+    let bad = try { audit_ink(["boxes", "0", "64", "36"])? }
+    assert(bad.is_err())
+}
+
+test "different portrait chapters can reuse the same label positions" {
+    let margin = audit_ink(["boxes", "1",
+        "36", "96", "100", "120", "36", "152", "650", "260",
+        "36", "924", "560", "974", "36", "1000", "630", "1090",
+        "36", "96", "100", "120", "36", "152", "650", "260",
+        "36", "924", "560", "974", "36", "1000", "630", "1090"])?
+    assert(margin == 26)
+}
+
+test "first frame row has fixed columns for all six poses and landscape guides" {
+    let track = parse_track(["128", "30", "0", "0", "8"])?
+    let row = std.bytes.Bytes.with_capacity(512)
+    frame_row(mut row, sample(track, 0)?, track.viewbox)?
+    let line = row.to_str()?
+    assert(line.starts_with("0 0 0 1000 1 1 -8000 0 0 "))
+    assert(line.ends_with(" 1280 720 64 36 1216 684\n"))
+    assert(line.split(" ").len() == 63)
+}
+
+test "portrait row reuses the buffer and retains only one frame" {
+    let track = parse_track(["128", "30", "1", "0", "8"])?
+    let row = std.bytes.Bytes.with_capacity(512)
+    frame_row(mut row, sample(track, 0)?, track.viewbox)?
+    frame_row(mut row, sample(track, 113)?, track.viewbox)?
+    let line = row.to_str()?
+    assert(line.starts_with("113 1 8 1000 1 1 "))
+    assert(line.ends_with(" 720 1280 36 96 684 1120\n"))
+    assert(line.split(" ").len() == 63)
+}
+
+test "argument validation rejects missing cuts and invalid orientation" {
+    let no_cuts = try { parse_track(["128", "24", "0"])? }
+    let bad_flag = try { parse_track(["128", "24", "2", "0"])? }
+    assert(no_cuts.is_err() && bad_flag.is_err())
+}
+
+test "malformed and overflowing decimal fields never become valid cuts" {
+    let bad = try { parse_track(["128", "24", "0", "0", "next"])? }
+    let huge = try { parse_track(["128", "24", "0", "0", "18446744073709551616"])? }
+    assert(bad.is_err() && huge.is_err())
+}
